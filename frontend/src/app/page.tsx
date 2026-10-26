@@ -1,5 +1,14 @@
-"use client";
 
+
+"use client";
+import EncryptionPanel from "@/components/encryption/EncryptionPanel";
+import MessageHistory from "@/components/chat/MessageHistory";
+
+
+
+import MessageComposer from "@/components/chat/MessageComposer";
+import AppHeader from "@/components/layout/AppHeader";
+import HeroSection from "@/components/landing/HeroSection";
 import { useCallback, useEffect, useState } from "react";
 import { AnchorProvider, BN } from "@coral-xyz/anchor";
 import { PublicKey, clusterApiUrl, Connection } from "@solana/web3.js";
@@ -66,11 +75,13 @@ export default function Home() {
 
 
 
+
   async function handleUnlockOrCreateKeys() {
     if (!wallet) {
       setError("Connect Phantom first.");
       return;
     }
+
     if (keyPassphrase.length < 12) {
       setKeyStatus("Use a passphrase with at least 12 characters.");
       return;
@@ -82,21 +93,66 @@ export default function Home() {
       setError("");
 
       const stored = await loadEncryptionKeys(wallet, keyPassphrase);
+
       if (stored) {
         setEncryptionKeys(stored);
         setKeyStatus("Encryption keys unlocked from this browser.");
       } else {
-        const generated = await generateEncryptionKeyPair();
-        await saveEncryptionKeys(wallet, generated, keyPassphrase);
-        setEncryptionKeys(generated);
-        setKeyStatus("New encryption keys created and encrypted in local storage. Back up your passphrase safely.");
+        setKeyStatus(
+          "No stored encryption keys found. Use Create New Encryption Keys to generate a new keypair.",
+        );
       }
-    } catch (e) {
-      setKeyStatus(e instanceof Error ? e.message : "Could not unlock or create encryption keys.");
+    } catch {
+      setKeyStatus(
+        "Could not unlock existing keys. If you want to replace them, use Create New Encryption Keys below. Your stored record will not be changed by this action alone.",
+      );
     } finally {
       setKeyBusy(false);
     }
   }
+
+  async function handleCreateNewEncryptionKeys() {
+    if (!wallet) {
+      setError("Connect Phantom first.");
+      return;
+    }
+
+    if (keyPassphrase.length < 12) {
+      setKeyStatus("Use a passphrase with at least 12 characters.");
+      return;
+    }
+
+    const confirmed = window.confirm(
+      "Create a new encryption keypair for this wallet? This will replace the locally stored key record. Old encrypted messages may become undecryptable unless you have the old private key backed up.",
+    );
+
+    if (!confirmed) return;
+
+    try {
+      setKeyBusy(true);
+      setKeyStatus("Creating a new encryption keypair...");
+      setError("");
+
+      const generated = await generateEncryptionKeyPair();
+      await saveEncryptionKeys(wallet, generated, keyPassphrase);
+
+      setEncryptionKeys(generated);
+      setRegistryAddress("");
+      setSignature("");
+      setKeyStatus(
+        "New encryption keys created and saved in this browser. Save your new passphrase securely, then register the new public key on Devnet.",
+      );
+    } catch (e) {
+      setKeyStatus(
+        e instanceof Error
+          ? e.message
+          : "Could not create new encryption keys.",
+      );
+    } finally {
+      setKeyBusy(false);
+    }
+  }
+
 
   async function handleRegisterEncryptionKey() {
     const phantom = window.phantom?.solana;
@@ -325,279 +381,151 @@ export default function Home() {
 
   const byteLength = new TextEncoder().encode(message).length;
 
+
   return (
-    <main className="min-h-screen bg-[#090d18] px-5 py-8 text-white sm:px-10">
-      <header className="mx-auto flex max-w-6xl items-center justify-between gap-4">
-        <a href="/" className="flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-violet-500 text-xl font-bold">P</div>
-          <div>
-            <h1 className="text-xl font-bold">PDA Chat</h1>
-            <p className="text-xs text-slate-400">Decentralized messaging</p>
-          </div>
-        </a>
-
-        {wallet ? (
-          <button onClick={disconnectWallet} disabled={busy}
-            className="rounded-xl border border-violet-400/40 bg-violet-500/10 px-4 py-2.5 text-sm font-semibold hover:bg-violet-500/20 disabled:opacity-60">
-            {shortAddress} · Disconnect
-          </button>
-        ) : (
-          <button onClick={connectWallet} disabled={busy}
-            className="rounded-xl bg-violet-500 px-4 py-2.5 text-sm font-semibold hover:bg-violet-400 disabled:opacity-60">
-            {busy ? "Connecting..." : "Connect Phantom"}
-          </button>
-        )}
-      </header>
-
-      <section className="mx-auto grid max-w-6xl items-start gap-12 py-16 md:grid-cols-2 md:py-24">
-        <div>
-          <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-emerald-400/20 bg-emerald-400/5 px-3 py-2 text-xs text-emerald-300">
-            <span className="h-2 w-2 rounded-full bg-emerald-400" />
-            {status}
-          </div>
-          <h2 className="max-w-xl text-5xl font-bold leading-tight tracking-tight sm:text-6xl">
-            Your messages.
-            <span className="block text-violet-400">Your wallet.</span>
-            Your control.
-          </h2>
-          <p className="mt-6 max-w-lg text-lg leading-8 text-slate-400">
-            Send messages to Solana Devnet. Each message is stored in its own
-            Program Derived Address (PDA), controlled by the sending wallet.
-          </p>
-          <a className="mt-8 inline-block rounded-xl border border-white/10 px-5 py-3 font-semibold hover:bg-white/5"
-            href="https://explorer.solana.com/address/HGVJnqBu9BEaer3dfT2X3h4h3fG3VhoTMWzBamTUUTdS?cluster=devnet"
-            target="_blank" rel="noopener noreferrer">
-            View Solana Program ↗
+    <main className="min-h-screen bg-[#080b14] text-slate-100">
+      <div className="mx-auto flex min-h-screen max-w-[1600px]">
+        {/* Sidebar */}
+        <aside className="hidden w-64 shrink-0 border-r border-white/[0.07] bg-[#0b0f1a] p-6 lg:flex lg:flex-col">
+          <a href="/" className="flex items-center gap-3">
+            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-500 to-indigo-600 text-xl font-black shadow-lg shadow-violet-900/30">
+              P
+            </div>
+            <div>
+              <h1 className="font-bold tracking-wide">PDA Chat</h1>
+              <p className="text-xs text-slate-500">Decentralized messaging</p>
+            </div>
           </a>
-          {!installed && (
-            <p className="mt-4 text-sm text-amber-300">
-              Phantom extension not detected in this browser.
-            </p>
-          )}
-        </div>
-
-        <div className="rounded-3xl border border-cyan-400/20 bg-white/[0.03] p-6 shadow-2xl shadow-cyan-950/20 sm:p-8">
-          <h3 className="text-xl font-semibold">Private Messaging Setup</h3>
-          <p className="mt-2 text-sm leading-6 text-slate-400">
-            Create or unlock encryption keys stored encrypted in this browser.
-            Your passphrase must contain at least 12 characters.
-          </p>
-
-          <label htmlFor="key-passphrase" className="mt-5 block text-sm font-medium text-slate-300">
-            Key-storage passphrase
-          </label>
-          <input
-            id="key-passphrase"
-            type="password"
-            autoComplete="current-password"
-            value={keyPassphrase}
-            onChange={(e) => setKeyPassphrase(e.target.value)}
-            placeholder="At least 12 characters"
-            disabled={!wallet || keyBusy}
-            className="mt-2 w-full rounded-xl border border-white/10 bg-[#0e1424] p-3 text-white outline-none placeholder:text-slate-600 focus:border-cyan-400 disabled:opacity-50"
-          />
 
           <button
-            type="button"
-            onClick={() => void handleUnlockOrCreateKeys()}
-            disabled={!wallet || keyBusy || keyPassphrase.length < 12}
-            className="mt-4 w-full rounded-xl border border-cyan-400/40 bg-cyan-400/10 px-5 py-3 font-semibold hover:bg-cyan-400/20 disabled:cursor-not-allowed disabled:opacity-50"
+            onClick={() => {
+              document.getElementById("message")?.focus();
+            }}
+            className="mt-10 flex items-center justify-center gap-2 rounded-xl bg-violet-600 px-4 py-3 text-sm font-semibold shadow-lg shadow-violet-900/20 transition hover:bg-violet-500"
           >
-            {keyBusy ? "Please wait..." : encryptionKeys ? "Unlock/Create Keys Again" : "Unlock or Create Encryption Keys"}
+            <span className="text-lg">+</span> New message
           </button>
 
-          {encryptionKeys && (
-            <>
-              <p className="mt-4 break-all text-xs text-slate-400">
-                Local encryption public key: {encryptionKeys.publicKey}
-              </p>
-              <button
-                type="button"
-                onClick={() => void handleRegisterEncryptionKey()}
-                disabled={!wallet || keyBusy}
-                className="mt-4 w-full rounded-xl bg-cyan-500 px-5 py-3 font-semibold text-slate-950 hover:bg-cyan-400 disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {keyBusy ? "Waiting..." : "Verify with Phantom & Register Public Key"}
-              </button>
-            </>
-          )}
+          <p className="mb-3 mt-9 text-[11px] font-bold uppercase tracking-[0.18em] text-slate-500">
+            Workspace
+          </p>
 
-          {registryAddress && (
+          <a href="#chat" className="flex items-center gap-3 rounded-xl bg-violet-500/10 px-4 py-3 text-sm font-medium text-violet-300">
+            <span>◈</span> Messages
+          </a>
+          <a href="#encryption" className="mt-2 flex items-center gap-3 rounded-xl px-4 py-3 text-sm text-slate-400 transition hover:bg-white/5 hover:text-white">
+            <span>◇</span> Encryption keys
+          </a>
+          <a
+            href="https://explorer.solana.com/address/HGVJnqBu9BEaer3dfT2X3h4h3fG3VhoTMWzBamTUUTdS?cluster=devnet"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-2 flex items-center gap-3 rounded-xl px-4 py-3 text-sm text-slate-400 transition hover:bg-white/5 hover:text-white"
+          >
+            <span>↗</span> Solana Explorer
+          </a>
+
+          <div className="mt-auto rounded-2xl border border-white/[0.08] bg-white/[0.025] p-4">
+            <div className="flex items-center gap-2 text-xs text-slate-300">
+              <span className="h-2 w-2 rounded-full bg-emerald-400" />
+              Network status
+            </div>
+            <p className="mt-2 text-sm font-semibold">Solana Devnet</p>
+            <p className="mt-1 text-xs leading-5 text-slate-500">{status}</p>
             <a
-              className="mt-3 block break-all text-xs text-cyan-300 underline"
-              href={`https://explorer.solana.com/address/${registryAddress}?cluster=devnet`}
+              href="https://faucet.solana.com/"
               target="_blank"
               rel="noopener noreferrer"
+              className="mt-3 inline-block text-xs text-violet-300 hover:text-violet-200"
             >
-              View encryption-key registry PDA ↗
+              Get devnet SOL ↗
             </a>
-          )}
+          </div>
+        </aside>
 
-          {keyStatus && (
-            <p role="status" className="mt-4 break-words rounded-xl border border-cyan-400/20 bg-cyan-400/5 p-3 text-sm text-cyan-200">
-              {keyStatus}
-            </p>
-          )}
-        </div>
-
-        <div className="rounded-3xl border border-white/10 bg-white/[0.03] p-6 shadow-2xl shadow-violet-950/20 sm:p-8">
-          <h3 className="text-xl font-semibold">Send a message</h3>
-          <p className="mt-2 text-sm text-slate-400">
-            Solana Devnet · Transaction requires wallet approval and a small amount of devnet SOL.
-          </p>
-
-          <label htmlFor="message" className="mt-6 block text-sm font-medium text-slate-300">
-            Message content
-          </label>
-          <textarea
-            id="message"
-            value={message}
-            onChange={(e) => setMessage(e.target.value)}
-            maxLength={280}
-            rows={5}
-            placeholder="Write your message..."
-            disabled={!wallet || busy}
-            className="mt-2 w-full resize-y rounded-2xl border border-white/10 bg-[#0e1424] p-4 text-white outline-none placeholder:text-slate-600 focus:border-violet-400 disabled:opacity-50"
+        {/* Main workspace */}
+        <div className="min-w-0 flex-1">
+          <AppHeader
+            wallet={wallet}
+            shortAddress={shortAddress}
+            busy={busy}
+            onConnect={() => void connectWallet()}
+            onDisconnect={() => void disconnectWallet()}
           />
-          <div className="mt-2 flex justify-between text-xs text-slate-500">
-            <span>{wallet ? shortAddress : "Connect your wallet to send"}</span>
-            <span>{byteLength}/280 bytes</span>
-          </div>
 
-          <button
-            onClick={handleSendMessage}
-            disabled={!wallet || busy || !message.trim() || byteLength > 280}
-            className="mt-5 w-full rounded-xl bg-violet-500 px-5 py-3 font-semibold transition hover:bg-violet-400 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {busy ? "Waiting for transaction..." : "Send on Solana"}
-          </button>
+          <div className="grid items-start gap-6 p-5 sm:p-8 xl:grid-cols-[minmax(0,1fr)_320px]">
+            <section id="chat" className="min-w-0">
+              <HeroSection status={status} installed={installed} />
 
-          {error && (
-            <p role="alert" className="mt-4 break-words rounded-xl border border-red-400/20 bg-red-400/5 p-3 text-sm text-red-300">
-              {error}
-            </p>
-          )}
+              {/* Message composer */}
+              <MessageComposer
+                message={message}
+                setMessage={setMessage}
+                wallet={wallet}
+                shortAddress={shortAddress}
+                busy={busy}
+                byteLength={byteLength}
+                error={error}
+                signature={signature}
+                onSend={() => void handleSendMessage()}
+              />
 
-          {signature && (
-            <div className="mt-4 rounded-xl border border-emerald-400/20 bg-emerald-400/5 p-4">
-              <p className="text-sm font-semibold text-emerald-300">Transaction submitted successfully!</p>
-              <a className="mt-2 block break-all text-sm text-violet-300 underline"
-                href={`https://explorer.solana.com/tx/${signature}?cluster=devnet`}
-                target="_blank" rel="noopener noreferrer">
-                View transaction in Solana Explorer ↗
-              </a>
-            </div>
-          )}
-        </div>
-      </section>
+              {/* Message history */}
 
-      <section className="mx-auto max-w-6xl pb-16">
-        <div className="rounded-3xl border border-white/10 bg-white/[0.03] p-6 sm:p-8">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div>
-              <h3 className="text-2xl font-semibold">Message History</h3>
-              <p className="mt-2 text-sm text-slate-400">
-                Messages stored in PDA accounts on Solana Devnet.
-              </p>
-            </div>
-            <button
-              onClick={() => void loadMessages()}
-              disabled={!wallet || historyBusy}
-              className="rounded-xl border border-violet-400/40 px-4 py-2.5 text-sm font-semibold hover:bg-violet-500/10 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {historyBusy ? "Refreshing..." : "Refresh Messages"}
-            </button>
-          </div>
+              <MessageHistory
+                wallet={wallet}
+                messages={messages}
+                historyBusy={historyBusy}
+                historyError={historyError}
+                deletingAddress={deletingAddress}
+                onRefresh={() => void loadMessages()}
+                onDelete={(address) => void handleDeleteMessage(address)}
+              />
+            </section>
 
-          {!wallet && (
-            <p className="mt-6 rounded-xl bg-white/5 p-4 text-sm text-slate-400">
-              Connect Phantom to load message history.
-            </p>
-          )}
-
-          {historyError && (
-            <p role="alert" className="mt-6 break-words rounded-xl border border-red-400/20 bg-red-400/5 p-4 text-sm text-red-300">
-              {historyError}
-            </p>
-          )}
-
-          {wallet && !historyBusy && !historyError && messages.length === 0 && (
-            <p className="mt-6 rounded-xl bg-white/5 p-4 text-sm text-slate-400">
-              No messages found yet. Send a message to get started.
-            </p>
-          )}
-
-          <div className="mt-6 max-h-[600px] space-y-5 overflow-y-auto rounded-2xl bg-[#090d18] p-4 sm:p-6">
-            {messages.map((item) => {
-              const isMine = item.sender === wallet;
-              const timestamp = item.timestamp;
-              const date =
-                timestamp !== null ? new Date(timestamp * 1000) : null;
-              const validDate =
-                date !== null && Number.isFinite(date.getTime());
-
-              return (
-                <div
-                  key={item.address}
-                  className={`flex w-full ${isMine ? "justify-end" : "justify-start"}`}
-                >
-                  <article
-                    className={`max-w-[85%] rounded-2xl px-4 py-3 sm:max-w-[75%] ${
-                      isMine
-                        ? "rounded-br-sm bg-violet-600 text-white"
-                        : "rounded-bl-sm border border-white/10 bg-[#151c2e] text-white"
-                    }`}
-                  >
-                    <p className={`mb-1 text-xs font-medium ${isMine ? "text-violet-200" : "text-sky-300"}`}>
-                      {isMine ? "You" : `${item.sender.slice(0, 6)}...${item.sender.slice(-6)}`}
-                    </p>
-
-                    <p className="whitespace-pre-wrap break-words">{item.content}</p>
-
-                    <div className={`mt-3 flex flex-wrap items-center justify-between gap-3 text-[11px] ${isMine ? "text-violet-200" : "text-slate-400"}`}>
-                      <span>
-                        {validDate
-                          ? date.toLocaleString([], {
-                              month: "short",
-                              day: "numeric",
-                              hour: "2-digit",
-                              minute: "2-digit",
-                            })
-                          : `Time unavailable · Message #${item.messageId}`}
-                      </span>
-                      <div className="flex items-center gap-3">
-                        <a
-                          href={`https://explorer.solana.com/address/${item.address}?cluster=devnet`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="underline underline-offset-2 hover:opacity-80"
-                        >
-                          PDA ↗
-                        </a>
-
-                        {isMine && (
-                          <button
-                            type="button"
-                            onClick={() => void handleDeleteMessage(item.address)}
-                            disabled={deletingAddress !== null}
-                            className="font-semibold text-red-300 underline underline-offset-2 hover:text-red-200 disabled:cursor-not-allowed disabled:opacity-50"
-                          >
-                            {deletingAddress === item.address ? "Deleting..." : "Delete"}
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  </article>
+            {/* Right-side panels */}
+            <aside className="space-y-5">
+              <div className="rounded-2xl border border-white/[0.08] bg-[#0d111d] p-5">
+                <div className="flex items-center justify-between">
+                  <h3 className="font-semibold">Wallet overview</h3>
+                  <span className={`h-2 w-2 rounded-full ${wallet ? "bg-emerald-400" : "bg-slate-600"}`} />
                 </div>
-              );
-            })}
-          </div>
-        </div>
-      </section>
+                <p className="mt-4 text-xs text-slate-500">CONNECTED WALLET</p>
+                <p className="mt-1 break-all text-sm font-medium">{wallet || "No wallet connected"}</p>
+                <div className="mt-4 border-t border-white/[0.07] pt-4">
+                  <p className="text-xs text-slate-500">NETWORK</p>
+                  <p className="mt-1 text-sm">Solana Devnet</p>
+                  <p className="mt-2 text-xs leading-5 text-slate-500">{installed ? "Phantom extension detected" : "Phantom extension not detected"}</p>
+                </div>
+              </div>
 
-      <footer className="mx-auto max-w-6xl border-t border-white/10 py-6 text-center text-sm text-slate-500">
-        Built on Solana · PDA Chat · Devnet
-      </footer>
+              <EncryptionPanel
+                wallet={wallet}
+                keyPassphrase={keyPassphrase}
+                onPassphraseChange={setKeyPassphrase}
+                encryptionKeys={encryptionKeys}
+                keyStatus={keyStatus}
+                keyBusy={keyBusy}
+                registryAddress={registryAddress}
+                onUnlock={() => void handleUnlockOrCreateKeys()}
+                onCreate={() => void handleCreateNewEncryptionKeys()}
+                onRegister={() => void handleRegisterEncryptionKey()}
+              />
+
+              <div className="rounded-2xl border border-white/[0.08] bg-[#0d111d] p-5">
+                <h3 className="font-semibold">Program details</h3>
+                <p className="mt-3 text-xs text-slate-500">PROGRAM ID</p>
+                <p className="mt-1 break-all font-mono text-[11px] leading-5 text-slate-400">HGVJnqBu9BEaer3dfT2X3h4h3fG3VhoTMWzBamTUUTdS</p>
+                <a className="mt-3 inline-block text-xs text-violet-300 hover:text-violet-200" href="https://explorer.solana.com/address/HGVJnqBu9BEaer3dfT2X3h4h3fG3VhoTMWzBamTUUTdS?cluster=devnet" target="_blank" rel="noopener noreferrer">Inspect on Explorer ↗</a>
+              </div>
+            </aside>
+          </div>
+
+          <footer className="border-t border-white/[0.07] px-5 py-6 text-center text-xs text-slate-600 sm:px-8">
+            PDA Chat · Solana Devnet · Built for wallet-controlled messaging
+          </footer>
+        </div>
+      </div>
     </main>
   );
 }
