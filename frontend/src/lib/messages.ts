@@ -2,6 +2,8 @@ import { AnchorProvider, BN } from "@coral-xyz/anchor";
 import { PublicKey, SystemProgram } from "@solana/web3.js";
 import { getProgram, PROGRAM_ID } from "@/lib/anchor";
 
+import { getEncryptionKeyPda } from "@/lib/encryption-registry";
+
 export function getMessagePda(sender: PublicKey, messageId: BN) {
   return PublicKey.findProgramAddressSync(
     [
@@ -9,14 +11,14 @@ export function getMessagePda(sender: PublicKey, messageId: BN) {
       sender.toBuffer(),
       messageId.toArrayLike(Buffer, "le", 8),
     ],
-    PROGRAM_ID
+    PROGRAM_ID,
   )[0];
 }
 
 export async function sendMessage(
   provider: AnchorProvider,
   messageId: BN,
-  content: string
+  content: string,
 ) {
   const trimmedContent = content.trim();
 
@@ -47,13 +49,14 @@ export async function sendMessage(
 export type ChatMessage = {
   address: string;
   sender: string;
+  recipient?: string;
   messageId: string;
   content: string;
   timestamp: number | null;
 };
 
 export async function fetchMessages(
-  provider: AnchorProvider
+  provider: AnchorProvider,
 ): Promise<ChatMessage[]> {
   const connection = provider.connection;
 
@@ -83,7 +86,9 @@ export async function fetchMessages(
 
       if (contentLength > 280 || offset + contentLength > data.length) continue;
 
-      const content = data.subarray(offset, offset + contentLength).toString("utf8");
+      const content = data
+        .subarray(offset, offset + contentLength)
+        .toString("utf8");
       offset += contentLength;
 
       // Old accounts have a bump immediately after content.
@@ -120,7 +125,7 @@ export async function fetchMessages(
 
 export async function deleteMessage(
   provider: AnchorProvider,
-  messageAddress: string
+  messageAddress: string,
 ) {
   const sender = provider.wallet.publicKey;
   const message = new PublicKey(messageAddress);
@@ -137,7 +142,6 @@ export async function deleteMessage(
   return { signature };
 }
 
-
 export function getEncryptedMessagePda(sender: PublicKey, messageId: BN) {
   return PublicKey.findProgramAddressSync(
     [
@@ -145,7 +149,7 @@ export function getEncryptedMessagePda(sender: PublicKey, messageId: BN) {
       sender.toBuffer(),
       messageId.toArrayLike(Buffer, "le", 8),
     ],
-    PROGRAM_ID
+    PROGRAM_ID,
   )[0];
 }
 
@@ -156,7 +160,7 @@ export async function sendEncryptedMessage(
   senderEncryptionPublicKey: Uint8Array,
   recipientEncryptionPublicKey: Uint8Array,
   nonce: Uint8Array,
-  ciphertext: string
+  ciphertext: string,
 ) {
   if (senderEncryptionPublicKey.length !== 32) {
     throw new Error("Sender encryption public key must be 32 bytes.");
@@ -181,12 +185,14 @@ export async function sendEncryptedMessage(
       Array.from(senderEncryptionPublicKey),
       Array.from(recipientEncryptionPublicKey),
       Array.from(nonce),
-      ciphertext
+      ciphertext,
     )
     .accounts({
       encryptedMessage,
       sender,
       recipient,
+      senderKeyRegistry: getEncryptionKeyPda(sender),
+      recipientKeyRegistry: getEncryptionKeyPda(recipient),
       systemProgram: SystemProgram.programId,
     })
     .rpc();
@@ -195,6 +201,26 @@ export async function sendEncryptedMessage(
     signature,
     message: encryptedMessage.toBase58(),
   };
+}
+
+export async function deleteEncryptedMessage(
+  provider: AnchorProvider,
+  messageAddress: string,
+) {
+  const sender = provider.wallet.publicKey;
+  const encryptedMessage = new PublicKey(messageAddress);
+
+  const program = getProgram(provider);
+
+  const signature = await program.methods
+    .deleteEncryptedMessage()
+    .accounts({
+      encryptedMessage,
+      sender,
+    })
+    .rpc();
+
+  return { signature };
 }
 
 export const ENCRYPTED_MESSAGE_DISCRIMINATOR = Buffer.from([
@@ -206,8 +232,11 @@ export function encodeEncryptionPublicKey(bytes: Uint8Array): string {
     throw new Error("Encryption public key must be 32 bytes.");
   }
 
-  // URL-safe Base64 without padding, matching libsodium's format.
-  return Buffer.from(bytes).toString("base64url");
+  return Buffer.from(bytes)
+    .toString("base64")
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/g, "");
 }
 
 export type EncryptedChatMessage = {
@@ -224,14 +253,15 @@ export type EncryptedChatMessage = {
 
 export function parseEncryptedMessageAccount(
   address: string,
-  data: Buffer
+  data: Buffer,
 ): EncryptedChatMessage | null {
   try {
-    if (
-      data.length < 8 ||
-      !data.subarray(0, 8).equals(ENCRYPTED_MESSAGE_DISCRIMINATOR)
-    ) {
-      return null;
+    if (data.length < 8 + 32 + 32 + 32 + 32 + 8 + 8 + 24 + 4 + 1) {
+      throw new Error(`Account too small: ${data.length} bytes`);
+    }
+
+    if (!data.subarray(0, 8).equals(ENCRYPTED_MESSAGE_DISCRIMINATOR)) {
+      throw new Error("Account discriminator mismatch");
     }
 
     let offset = 8;
@@ -255,25 +285,34 @@ export function parseEncryptedMessageAccount(
     offset += 8;
 
     const nonce = Array.from(data.subarray(offset, offset + 24));
-    if (nonce.length !== 24) return null;
     offset += 24;
-
-    if (offset + 4 > data.length) return null;
 
     const ciphertextLength = data.readUInt32LE(offset);
     offset += 4;
 
-    if (
-      ciphertextLength === 0 ||
-      ciphertextLength > 512 ||
-      offset + ciphertextLength > data.length
-    ) {
-      return null;
+    if (ciphertextLength === 0 || ciphertextLength > 512) {
+      throw new Error(`Invalid ciphertext length: ${ciphertextLength}`);
+    }
+
+    if (offset + ciphertextLength + 1 > data.length) {
+      throw new Error("Ciphertext or bump exceeds account data length");
     }
 
     const ciphertext = data
       .subarray(offset, offset + ciphertextLength)
       .toString("utf8");
+
+    offset += ciphertextLength;
+
+    const bump = data.readUInt8(offset);
+
+    console.log("Encrypted account parsed:", {
+      address,
+      messageId,
+      timestamp,
+      ciphertextLength,
+      bump,
+    });
 
     return {
       address,
@@ -286,13 +325,17 @@ export function parseEncryptedMessageAccount(
       ciphertext,
       timestamp,
     };
-  } catch {
+  } catch (error) {
+    console.error("Encrypted message parser error:", error);
+    console.error("Account:", address);
+    console.error("Data length:", data.length);
+
     return null;
   }
 }
 
 export async function fetchEncryptedMessages(
-  provider: AnchorProvider
+  provider: AnchorProvider,
 ): Promise<EncryptedChatMessage[]> {
   const accounts = await provider.connection.getProgramAccounts(PROGRAM_ID, {
     commitment: "confirmed",
@@ -305,13 +348,14 @@ export async function fetchEncryptedMessages(
       },
     ],
   });
+  console.log("Encrypted message accounts found:", accounts.length);
 
   const messages: EncryptedChatMessage[] = [];
 
   for (const item of accounts) {
     const message = parseEncryptedMessageAccount(
       item.pubkey.toBase58(),
-      item.account.data
+      item.account.data,
     );
 
     if (message) messages.push(message);

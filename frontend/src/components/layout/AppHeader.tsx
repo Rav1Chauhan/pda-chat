@@ -1,3 +1,4 @@
+
 "use client";
 
 type AppHeaderProps = {
@@ -16,17 +17,21 @@ export default function AppHeader({
   onDisconnect,
 }: AppHeaderProps) {
   return (
-    <header className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.07] bg-[#080b14]/90 px-5 py-4 backdrop-blur-xl sm:px-8">
-      <div className="flex items-center gap-3 lg:hidden">
-        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-violet-600 font-bold">
+    <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-white/[0.07] bg-[#080b14] px-4">
+      <div className="flex items-center gap-2 lg:hidden">
+        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-violet-600 font-bold">
           P
         </div>
-        <span className="font-bold">PDA Chat</span>
+        <span className="text-sm font-bold">PDA Chat</span>
       </div>
 
       <div className="hidden sm:block">
-        <p className="text-xs text-slate-500">WORKSPACE / MESSAGES</p>
-        <h2 className="mt-1 text-lg font-semibold">Your private space</h2>
+        <p className="text-[10px] leading-tight text-slate-500">
+          WORKSPACE / MESSAGES
+        </p>
+        <h2 className="mt-0.5 text-sm font-semibold leading-tight">
+          Your private space
+        </h2>
       </div>
 
       {wallet ? (
@@ -34,7 +39,7 @@ export default function AppHeader({
           type="button"
           onClick={onDisconnect}
           disabled={busy}
-          className="flex items-center gap-2 rounded-xl border border-emerald-400/20 bg-emerald-400/[0.06] px-3 py-2.5 text-sm transition hover:bg-emerald-400/10 disabled:opacity-50"
+          className="ml-auto flex items-center gap-2 rounded-lg border border-emerald-400/20 bg-emerald-400/[0.06] px-3 py-2 text-xs transition hover:bg-emerald-400/10 disabled:opacity-50"
         >
           <span className="h-2 w-2 rounded-full bg-emerald-400" />
           <span>{shortAddress}</span>
@@ -45,7 +50,7 @@ export default function AppHeader({
           type="button"
           onClick={onConnect}
           disabled={busy}
-          className="rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 px-4 py-2.5 text-sm font-semibold shadow-lg shadow-violet-900/20 transition hover:brightness-110 disabled:opacity-50"
+          className="ml-auto rounded-lg bg-gradient-to-r from-violet-600 to-indigo-600 px-3 py-2 text-xs font-semibold transition hover:brightness-110 disabled:opacity-50"
         >
           {busy ? "Connecting..." : "Connect Phantom ↗"}
         </button>

@@ -103,12 +103,12 @@ export async function decryptMessage(
   return sodium.to_string(plaintext);
 }
 
-export async function decodeEncryptionBytes(
-  value: string,
-): Promise<Uint8Array> {
-  await sodium.ready;
+export function decodeEncryptionBytes(value: string): Uint8Array {
+  const base64 = value
+    .replace(/-/g, "+")
+    .replace(/_/g, "/");
 
-  return sodium.from_base64(value, BASE64);
+  return new Uint8Array(Buffer.from(base64, "base64"));
 }
 
 export async function encodeEncryptionBytes(

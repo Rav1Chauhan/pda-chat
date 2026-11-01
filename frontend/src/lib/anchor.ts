@@ -7,7 +7,7 @@ import {
 import idl from "@/idl/pda_chat.json";
 
 export const PROGRAM_ID = new PublicKey(
-  "HGVJnqBu9BEaer3dfT2X3h4h3fG3VhoTMWzBamTUUTdS"
+  "AtALEJAPCCS6wq2CurbVeMrfhBktYBbWvE2SyVydYGeH"
 );
 
 export const connection = new Connection(
