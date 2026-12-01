@@ -1,0 +1,9 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body { @apply bg-fog font-sans text-ink antialiased; }
+:focus-visible { outline: 2px solid #2B44FF; outline-offset: 2px; }
+.btn { @apply inline-flex items-center justify-center rounded-md bg-seal px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#1f33d6] disabled:cursor-not-allowed disabled:opacity-50; }
+.btn-quiet { @apply inline-flex items-center rounded-md border border-line bg-paper px-3 py-2 text-sm font-medium transition-colors hover:border-ink disabled:opacity-50; }
+.field { @apply w-full rounded-md border border-line bg-paper px-3 py-2.5 text-sm placeholder:text-mute; }
