@@ -1,46 +1,49 @@
 # PDA Chat 🔐
 
-**Decentralized, encrypted messaging built on Solana.**
+**Decentralized, encrypted messaging powered by Solana.**
 
-PDA Chat is a decentralized messaging application that allows users to connect their Phantom wallets, create encryption keys, and exchange encrypted messages through a Solana program.
+PDA Chat is a decentralized messaging application that enables users to exchange encrypted messages using Solana wallets, client-side cryptography, and Program Derived Addresses (PDAs).
 
-Messages are encrypted on the client side before being submitted to Solana Devnet. The application uses Program Derived Addresses (PDAs) to manage on-chain message accounts.
+[![Live Demo](https://img.shields.io/badge/Live-Demo-14F195?style=for-the-badge)](https://pda-chat-six.vercel.app/)
+[![Solana](https://img.shields.io/badge/Solana-Devnet-9945FF?style=for-the-badge)](https://solana.com/)
+[![GitHub](https://img.shields.io/badge/GitHub-Repository-black?style=for-the-badge)](https://github.com/Rav1Chauhan/pda-chat)
 
-> **Project status:** Active development  
-> **Network:** Solana Devnet
+## 🌐 Live Demo
 
----
+**Application:** https://pda-chat-six.vercel.app/
+
+**Network:** Solana Devnet
 
 ## ✨ Features
 
-### Implemented
+- Phantom wallet integration
+- Wallet-based authentication
+- Client-side message encryption and decryption
+- X25519 encryption key generation
+- Passphrase-protected local key storage
+- On-chain encryption public key registration
+- PDA-based encrypted message storage
+- Message history and conversation interface
+- Authorized message account deletion
+- Devnet SOL balance dashboard
+- Responsive user interface
 
-- **Phantom Wallet Integration** — Connect and disconnect Solana wallets.
-- **Client-Side Encryption** — Encrypt messages before submitting them on-chain.
-- **Encryption Key Management** — Generate, unlock and locally store encryption keypairs.
-- **Encryption Key Registration** — Register and update encryption public keys on Solana.
-- **Encrypted Messaging** — Send encrypted messages to other registered wallets.
-- **Local Decryption** — Decrypt received messages in the browser using the unlocked encryption keys.
-- **On-Chain Message Storage** — Store encrypted message data using Solana PDAs.
-- **Message Deletion** — Close message accounts and refund their rent according to the program's deletion logic.
-- **Conversation Interface** — View conversations and message history.
-- **Dashboard** — View wallet information, message statistics and Devnet SOL balance.
-- **Transaction Integration** — Interact with Solana Devnet through Phantom.
+## 🛠️ Tech Stack
 
-### Planned Features
-
-- Wallet-gated private communities.
-- SPL Token-based membership verification.
-- NFT-gated messaging.
-- Group conversations.
-- Contact management.
-- Message search and pagination.
-- Notifications.
-- Encrypted file sharing.
-- Developer SDK and messaging API.
-- DAO workspace and administration.
-
----
+| Technology | Purpose |
+|---|---|
+| Rust | Smart contract development |
+| Anchor | Solana program framework |
+| Solana | Blockchain infrastructure |
+| Next.js 14 | Frontend framework |
+| React | User interface |
+| TypeScript | Application logic |
+| Tailwind CSS | Styling |
+| Solana Web3.js | Blockchain interaction |
+| TweetNaCl | Message encryption |
+| Web Crypto API | Local key protection |
+| Phantom | Wallet integration |
+| Vercel | Frontend deployment |
 
 ## 🏗️ Architecture
 
@@ -48,141 +51,53 @@ Messages are encrypted on the client side before being submitted to Solana Devne
 flowchart TD
     A[User] --> B[Next.js Frontend]
     B --> C[Phantom Wallet]
-    B --> D[Encryption Module]
-    D --> E[Encrypt Message]
+    B --> D[Client-Side Encryption]
+    D --> E[Encrypted Message]
     E --> F[Anchor Program]
     F --> G[Solana Devnet]
     G --> H[PDA Message Accounts]
-    H --> I[Fetch Encrypted Messages]
+    H --> I[Fetch Messages]
     I --> J[Client-Side Decryption]
     J --> K[Chat Interface]
 ```
 
-### Messaging Workflow
+## ⚙️ How It Works
 
-1. The user connects a Phantom wallet.
-2. The user creates or unlocks an encryption keypair.
-3. The encryption public key is registered on Solana.
-4. The sender retrieves the recipient's registered encryption public key.
-5. The sender encrypts the message locally.
-6. The encrypted message is submitted through the Anchor program.
-7. The encrypted data is stored in a PDA account.
-8. The recipient fetches the encrypted message.
-9. The recipient decrypts it locally using their encryption keys.
-
----
-
-## 🛠️ Tech Stack
-
-| Technology | Purpose |
-|---|---|
-| Next.js | Frontend framework |
-| React | User interface |
-| TypeScript | Application logic |
-| Tailwind CSS | Styling |
-| Rust | Solana program development |
-| Anchor | Solana program framework |
-| Solana Web3.js | Blockchain interaction |
-| Phantom | Wallet integration |
-| libsodium | Cryptographic operations |
-| Bun | Frontend package management |
-
----
+1. Connect your Phantom wallet.
+2. Generate an encryption keypair.
+3. Protect your encryption private key with a passphrase.
+4. Register your encryption public key on Solana.
+5. Enter the recipient's wallet address.
+6. Retrieve the recipient's registered encryption public key.
+7. Encrypt the message locally.
+8. Sign and submit the transaction through Phantom.
+9. Store the encrypted message in a Solana PDA.
+10. Retrieve and decrypt messages using the appropriate encryption keys.
 
 ## 📁 Project Structure
 
 ```text
 pda-chat/
-│
 ├── frontend/
 │   ├── src/
 │   │   ├── app/
-│   │   │   ├── page.tsx
-│   │   │   └── messages/
-│   │   │
 │   │   ├── components/
-│   │   │   ├── chat/
-│   │   │   ├── encryption/
-│   │   │   ├── layout/
-│   │   │   └── landing/
-│   │   │
 │   │   └── lib/
-│   │       ├── encryption.ts
-│   │       ├── key-storage.ts
-│   │       ├── key-auth.ts
-│   │       ├── encryption-registry.ts
-│   │       ├── phantom-wallet.ts
-│   │       └── messages.ts
-│   │
+│   │       ├── idl/
+│   │       ├── keys.ts
+│   │       ├── messages.ts
+│   │       ├── phantom.ts
+│   │       └── solana.ts
+│   ├── .env.example
+│   ├── next.config.mjs
 │   └── package.json
-│
+├── indexer/
 ├── programs/
 │   └── pda-chat/
-│       ├── src/
-│       │   ├── lib.rs
-│       │   ├── instructions.rs
-│       │   ├── encrypted_message.rs
-│       │   ├── state.rs
-│       │   └── error.rs
-│       │
-│       └── tests/
-│
-├── tests/
 ├── Anchor.toml
 ├── Cargo.toml
 └── README.md
 ```
-
----
-
-## 🚀 Getting Started
-
-### Prerequisites
-
-Install the following tools:
-
-- Node.js
-- Bun
-- Rust
-- Solana CLI
-- Anchor Framework
-- Phantom Wallet browser extension
-
-### 1. Clone the repository
-
-```bash
-git clone https://github.com/Rav1Chauhan/pda-chat.git
-
-cd pda-chat
-```
-
-### 2. Install frontend dependencies
-
-```bash
-cd frontend
-
-bun install
-```
-
-### 3. Start the development server
-
-```bash
-bun run dev
-```
-
-Open:
-
-```text
-http://localhost:3000
-```
-
-### 4. Build the frontend
-
-```bash
-bun run build
-```
-
----
 
 ## ⛓️ Solana Program
 
@@ -194,99 +109,141 @@ bun run build
 AtALEJAPCCS6wq2CurbVeMrfhBktYBbWvE2SyVydYGeH
 ```
 
-View the program on Solana Explorer:
+[View Program on Solana Explorer](https://explorer.solana.com/address/AtALEJAPCCS6wq2CurbVeMrfhBktYBbWvE2SyVydYGeH?cluster=devnet)
 
-[Inspect PDA Chat on Solana Explorer](https://explorer.solana.com/address/AtALEJAPCCS6wq2CurbVeMrfhBktYBbWvE2SyVydYGeH?cluster=devnet)
+### Program Capabilities
 
-The program manages encrypted message accounts and encryption public-key registration.
-
----
+- Register encryption public keys.
+- Update registered encryption keys.
+- Create encrypted message accounts.
+- Store ciphertext using PDAs.
+- Authorize message account deletion.
+- Refund account rent upon authorized closure.
 
 ## 🔐 Security and Privacy
 
-PDA Chat is designed around client-side encryption.
+PDA Chat encrypts messages before submitting them to the blockchain.
 
-- Messages are encrypted before being submitted to Solana.
-- Encryption private keys are intended to remain under user control.
-- Public encryption keys are registered on-chain.
-- Message decryption happens in the client application.
+- X25519-based shared-key cryptography through TweetNaCl.
+- Authenticated message encryption using NaCl Box.
+- AES-GCM protection for locally stored encryption private keys.
+- PBKDF2-SHA256 passphrase-based key derivation.
+- Wallet signatures for on-chain transactions.
+- PDA-based account management.
 
-### Important Security Considerations
+Plaintext messages are not intentionally submitted to Solana.
 
-- Blockchain transaction history is permanent and publicly observable.
-- Closing an on-chain message account does not guarantee historical transaction data or ciphertext is erased.
-- Sender, recipient and transaction metadata may be publicly traceable.
-- Users should securely back up their encryption private keys.
-- Losing encryption keys may result in permanently losing access to encrypted messages.
-- The application has not been independently security audited.
+However, wallet addresses, transaction metadata and historical ciphertext may remain publicly observable. Deleting a message account does not erase historical blockchain transactions.
 
-**PDA Chat is an experimental Devnet project and should not be used to store sensitive production communications or real financial secrets.**
+**This project is experimental, runs on Devnet, and has not been independently security audited.**
 
----
+## 🚀 Getting Started
 
-## 🧪 Testing
+### Prerequisites
 
-The project includes Solana program tests and frontend testing infrastructure.
+- Node.js
+- Bun
+- Rust
+- Solana CLI
+- Anchor CLI
+- Phantom Wallet
 
-For Anchor tests, from the repository root:
+### Clone the Repository
 
 ```bash
-anchor test
+git clone https://github.com/Rav1Chauhan/pda-chat.git
+cd pda-chat
 ```
 
-For frontend tests:
+### Install Dependencies
 
 ```bash
 cd frontend
-
-bun run test
+bun install
 ```
 
----
+### Configure Environment Variables
+
+Create a `.env.local` file inside the frontend directory:
+
+```env
+NEXT_PUBLIC_RPC_URL=https://api.devnet.solana.com
+```
+
+### Run Locally
+
+```bash
+bun run dev
+```
+
+Open http://localhost:3000.
+
+### Build for Production
+
+```bash
+bun run build
+```
+
+### Build the Solana Program
+
+From the repository root:
+
+```bash
+anchor build
+```
+
+## ▲ Vercel Deployment
+
+The frontend is hosted on Vercel.
+
+| Configuration | Value |
+|---|---|
+| Framework | Next.js |
+| Root Directory | frontend |
+| Production Branch | main |
+| Blockchain Network | Solana Devnet |
+
+**Live URL:** https://pda-chat-six.vercel.app/
 
 ## 🗺️ Roadmap
 
 - [x] Phantom wallet integration
 - [x] Encryption key generation
-- [x] Encryption key registration
-- [x] Encrypted message submission
-- [x] Client-side message decryption
-- [x] Message history
+- [x] On-chain key registration
+- [x] Encrypted messaging
+- [x] Client-side decryption
 - [x] Message deletion
-- [x] Dashboard and wallet balance
+- [x] Conversation dashboard
+- [x] Vercel frontend deployment
 - [ ] Contact management
-- [ ] Token-gated private messaging
+- [ ] Token-gated messaging
 - [ ] NFT-gated communities
 - [ ] Group messaging
-- [ ] Notifications
+- [ ] Real-time notifications
+- [ ] Message indexing and pagination
 - [ ] Encrypted file sharing
 - [ ] Developer SDK
-- [ ] Production security audit
+- [ ] Security audit
 - [ ] Mainnet deployment
-
----
 
 ## 🎯 Vision
 
-The long-term vision of PDA Chat is to build wallet-native communication infrastructure for the Solana ecosystem.
+PDA Chat aims to explore decentralized communication infrastructure for the Solana ecosystem, enabling wallet-native messaging for DAOs, Web3 communities and decentralized applications.
 
-The project aims to explore how wallet authentication, on-chain membership verification and client-side encryption can enable private communication for DAOs, Web3 communities and decentralized applications.
+## 🤝 Contributing
 
----
+Contributions, feature suggestions and bug reports are welcome. Feel free to open an issue or submit a pull request.
 
-## 👨‍💻 Author
+## 👨‍💻 Developer
 
-**Ravi Chauhan**
+**Ravi Chauhan — Blockchain & Web3 Developer**
 
-- GitHub: [@Rav1Chauhan](https://github.com/Rav1Chauhan)
-- Project: [PDA Chat](https://github.com/Rav1Chauhan/pda-chat)
-
----
-
-## 📄 License
-
-Add a LICENSE file to the repository before specifying the project's license.
+- [GitHub](https://github.com/Rav1Chauhan)
+- [LinkedIn](https://www.linkedin.com/in/rav1chauhan/)
+- [Portfolio](https://ravi-chauhan-portfolio.vercel.app/)
 
 ---
 
 **Built with Rust, Anchor, Next.js and Solana.**
+
+⭐ Star this repository if you find the project useful.
