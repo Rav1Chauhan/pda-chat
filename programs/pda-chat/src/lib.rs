@@ -2,7 +2,7 @@ use anchor_lang::prelude::*;
 pub mod encrypted_message;
 use encrypted_message::{EncryptedMessage, MAX_CIPHERTEXT_LEN};
 
-declare_id!("HGVJnqBu9BEaer3dfT2X3h4h3fG3VhoTMWzBamTUUTdS");
+declare_id!("AtALEJAPCCS6wq2CurbVeMrfhBktYBbWvE2SyVydYGeH");
 
 #[program]
 pub mod pda_chat {
@@ -31,6 +31,10 @@ pub mod pda_chat {
         ctx: Context<RegisterEncryptionKey>,
         encryption_public_key: [u8; 32],
     ) -> Result<()> {
+        require!(
+            encryption_public_key != [0u8; 32],
+            ChatError::InvalidEncryptionPublicKey
+        );
         let key_account = &mut ctx.accounts.encryption_key;
         key_account.owner = ctx.accounts.owner.key();
         key_account.encryption_public_key = encryption_public_key;
@@ -44,6 +48,11 @@ pub mod pda_chat {
         ctx: Context<UpdateEncryptionKey>,
         encryption_public_key: [u8; 32],
     ) -> Result<()> {
+        require!(
+            encryption_public_key != [0u8; 32],
+            ChatError::InvalidEncryptionPublicKey
+        );
+
         ctx.accounts.encryption_key.encryption_public_key = encryption_public_key;
 
         msg!("Encryption public key updated.");
@@ -62,6 +71,17 @@ pub mod pda_chat {
             !ciphertext.is_empty() && ciphertext.len() <= MAX_CIPHERTEXT_LEN,
             ChatError::InvalidEncryptedMessage
         );
+        // Verify that the sender uses their registered encryption public key.
+        require!(
+            ctx.accounts.sender_key_registry.encryption_public_key == sender_encryption_key,
+            ChatError::EncryptionKeyMismatch
+        );
+
+        // Verify that the recipient's supplied key matches their registered key.
+        require!(
+            ctx.accounts.recipient_key_registry.encryption_public_key == recipient_encryption_key,
+            ChatError::EncryptionKeyMismatch
+        );
 
         let message = &mut ctx.accounts.encrypted_message;
         message.sender = ctx.accounts.sender.key();
@@ -77,12 +97,17 @@ pub mod pda_chat {
         msg!("Encrypted message stored successfully.");
         Ok(())
     }
+
+    pub fn delete_encrypted_message(_ctx: Context<DeleteEncryptedMessage>) -> Result<()> {
+        msg!("Encrypted message deleted successfully.");
+        Ok(())
+    }
 }
 
 #[derive(Accounts)]
 pub struct RegisterEncryptionKey<'info> {
     #[account(
-        init_if_needed,
+        init,
         payer = owner,
         space = 8 + EncryptionKey::INIT_SPACE,
         seeds = [b"encryption_key", owner.key().as_ref()],
@@ -136,11 +161,43 @@ pub struct SendEncryptedMessage<'info> {
     #[account(mut)]
     pub sender: Signer<'info>,
 
-    /// CHECK: Recipient is stored as the intended destination.
-    /// This account does not need to sign to receive a message.
+    /// CHECK: Recipient is the intended destination.
     pub recipient: UncheckedAccount<'info>,
 
+    #[account(
+        seeds = [b"encryption_key", sender.key().as_ref()],
+        bump = sender_key_registry.bump,
+        constraint = sender_key_registry.owner == sender.key()
+    )]
+    pub sender_key_registry: Account<'info, EncryptionKey>,
+
+    #[account(
+        seeds = [b"encryption_key", recipient.key().as_ref()],
+        bump = recipient_key_registry.bump,
+        constraint = recipient_key_registry.owner == recipient.key()
+    )]
+    pub recipient_key_registry: Account<'info, EncryptionKey>,
+
     pub system_program: Program<'info, System>,
+}
+
+#[derive(Accounts)]
+pub struct DeleteEncryptedMessage<'info> {
+    #[account(
+        mut,
+        close = sender,
+        has_one = sender,
+        seeds = [
+            b"encrypted_message",
+            sender.key().as_ref(),
+            &encrypted_message.message_id.to_le_bytes()
+        ],
+        bump = encrypted_message.bump
+    )]
+    pub encrypted_message: Account<'info, EncryptedMessage>,
+
+    #[account(mut)]
+    pub sender: Signer<'info>,
 }
 
 #[derive(Accounts)]
@@ -199,6 +256,13 @@ pub struct Message {
 pub enum ChatError {
     #[msg("Message content cannot exceed 280 bytes.")]
     MessageTooLong,
+
     #[msg("Encrypted message must be non-empty and within the size limit.")]
     InvalidEncryptedMessage,
+
+    #[msg("Encryption key does not match the registered public key.")]
+    EncryptionKeyMismatch,
+
+    #[msg("Encryption public key cannot be all zeros.")]
+    InvalidEncryptionPublicKey,
 }

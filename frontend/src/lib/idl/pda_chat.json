@@ -1,5 +1,5 @@
 {
-  "address": "HGVJnqBu9BEaer3dfT2X3h4h3fG3VhoTMWzBamTUUTdS",
+  "address": "AtALEJAPCCS6wq2CurbVeMrfhBktYBbWvE2SyVydYGeH",
   "metadata": {
     "name": "pda_chat",
     "version": "0.1.0",
@@ -7,6 +7,69 @@
     "description": "Created with Anchor"
   },
   "instructions": [
+    {
+      "name": "delete_encrypted_message",
+      "discriminator": [
+        54,
+        91,
+        143,
+        109,
+        196,
+        54,
+        12,
+        13
+      ],
+      "accounts": [
+        {
+          "name": "encrypted_message",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  101,
+                  110,
+                  99,
+                  114,
+                  121,
+                  112,
+                  116,
+                  101,
+                  100,
+                  95,
+                  109,
+                  101,
+                  115,
+                  115,
+                  97,
+                  103,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "sender"
+              },
+              {
+                "kind": "account",
+                "path": "encrypted_message.message_id",
+                "account": "EncryptedMessage"
+              }
+            ]
+          }
+        },
+        {
+          "name": "sender",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "encrypted_message"
+          ]
+        }
+      ],
+      "args": []
+    },
     {
       "name": "delete_message",
       "discriminator": [
@@ -183,10 +246,67 @@
           "signer": true
         },
         {
-          "name": "recipient",
-          "docs": [
-            "This account does not need to sign to receive a message."
-          ]
+          "name": "recipient"
+        },
+        {
+          "name": "sender_key_registry",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  101,
+                  110,
+                  99,
+                  114,
+                  121,
+                  112,
+                  116,
+                  105,
+                  111,
+                  110,
+                  95,
+                  107,
+                  101,
+                  121
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "sender"
+              }
+            ]
+          }
+        },
+        {
+          "name": "recipient_key_registry",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  101,
+                  110,
+                  99,
+                  114,
+                  121,
+                  112,
+                  116,
+                  105,
+                  111,
+                  110,
+                  95,
+                  107,
+                  101,
+                  121
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "recipient"
+              }
+            ]
+          }
         },
         {
           "name": "system_program",
@@ -409,6 +529,16 @@
       "code": 6001,
       "name": "InvalidEncryptedMessage",
       "msg": "Encrypted message must be non-empty and within the size limit."
+    },
+    {
+      "code": 6002,
+      "name": "EncryptionKeyMismatch",
+      "msg": "Encryption key does not match the registered public key."
+    },
+    {
+      "code": 6003,
+      "name": "InvalidEncryptionPublicKey",
+      "msg": "Encryption public key cannot be all zeros."
     }
   ],
   "types": [

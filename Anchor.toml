@@ -9,6 +9,9 @@ skip-lint = false
 [programs.localnet]
 pda_chat = "HGVJnqBu9BEaer3dfT2X3h4h3fG3VhoTMWzBamTUUTdS"
 
+[programs.devnet]
+pda_chat = "AtALEJAPCCS6wq2CurbVeMrfhBktYBbWvE2SyVydYGeH"
+
 [provider]
 cluster = "devnet"
 wallet = "~/.config/solana/id.json"
